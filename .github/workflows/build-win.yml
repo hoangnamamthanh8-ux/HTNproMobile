@@ -17,19 +17,14 @@ jobs:
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
+          ls -la
       - name: Setup Capacitor & generate iOS project
         run: |
           npm install @capacitor/core @capacitor/ios --legacy-peer-deps --no-audit --no-fund
           npm install -D @capacitor/cli typescript --legacy-peer-deps --no-audit --no-fund
-          if [ -f capacitor.config.ts ]; then
-            APPID=$(grep -oE "appId:[[:space:]]*['\"][^'\"]+" capacitor.config.ts | sed -E "s/.*['\"]//")
-            APPNAME=$(grep -oE "appName:[[:space:]]*['\"][^'\"]+" capacitor.config.ts | sed -E "s/.*['\"]//")
-            echo "{\"appId\":\"${APPID:-com.htnprox.mixer}\",\"appName\":\"${APPNAME:-HTNproX}\",\"webDir\":\"dist\"}" > capacitor.config.json
-            rm capacitor.config.ts
-          fi
-          if [ ! -f capacitor.config.json ]; then
-            npx cap init HTNproX com.htnprox.mixer --web-dir=dist
-          fi
+          find . -path ./node_modules -prune -o -name "capacitor.config.ts" -print -delete
+          printf '%s' '{"appId":"com.htnprox.mixer","appName":"HTNproX","webDir":"dist"}' > capacitor.config.json
+          cat capacitor.config.json
           if [ ! -d ios ]; then npx cap add ios; fi
           npx cap sync ios
       - name: Build iOS App (No Codesign)
