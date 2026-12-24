@@ -16,7 +16,9 @@ if(typeof p.selectedCh==='number'){try{const a=api();if(a?.getSelectedChannel&&a
 },[p.selectedCh]);
 const onLoad=()=>{
 const w=ref.current?.contentWindow as Window|null;if(!w)return;
-try{const d=w.document;if(!d.getElementById('htn-fix')){const s=d.createElement('style');s.id='htn-fix';s.textContent='html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important}body *{flex-shrink:0!important}';d.head.appendChild(s)}}catch{}
+try{const d=w.document;if(!d.getElementById('htn-fix')){const s=d.createElement('style');s.id='htn-fix';s.textContent='html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important}body *{flex-shrink:0!important;min-height:0}';d.head.appendChild(s)}}catch{}
+const fix=()=>{try{const d=w.document;[...d.querySelectorAll('*')].reverse().forEach((e:any)=>{if(e.tagName==='CANVAS'&&e.clientHeight<70)e.style.height='170px';else if(e.scrollHeight>e.clientHeight+24&&e.clientHeight>0){e.style.height=e.scrollHeight+'px';e.style.maxHeight='none';e.style.overflow='visible'}})}catch{}};
+fix();setTimeout(fix,600);setTimeout(fix,1600);setTimeout(fix,3000);
 const h=(e:Event)=>{const d=(e as CustomEvent<any>).detail;if(d&&d.selected>=1&&d.selected<=12&&d.selected!==p.selectedCh&&p.onChangeSelectedCh)p.onChangeSelectedCh(d.selected);window.dispatchEvent(new CustomEvent('htnprox:channel',{detail:d}))};
 w.removeEventListener('htnprox:channel',h);w.addEventListener('htnprox:channel',h);
 };
