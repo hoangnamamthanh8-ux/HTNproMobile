@@ -1,43 +1,36 @@
-name: build-windows
+name: Build iOS (Unsigned IPA)
+
 on:
-  workflow_dispatch:
   push:
     branches: [ main ]
-permissions:
-  contents: write
+  workflow_dispatch:
+
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  build-ios:
+    runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
-          node-version: 20
+          channel: 'stable'
+
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
-      - name: Install Electron
-        run: npm install -D electron@31 electron-builder@24 --legacy-peer-deps --no-audit --no-fund
-      - name: Prepare Electron config
-        shell: pwsh
+        run: flutter pub get
+
+      - name: Build iOS (No Codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package IPA
         run: |
-          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.description=p.description||'HTNproX Mixer';p.author=p.author||'Hoang Nam Am Thanh';p.main=p.main||'electron/main.cjs';p.build=Object.assign({appId:'com.htnprox.mixer',productName:'HTNproX',files:['dist/**/*','electron/**/*','package.json'],directories:{output:'release'},win:{target:'nsis'}},p.build||{});fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
-          if (!(Test-Path $((node -p "require('./package.json').main")))) {
-            New-Item -ItemType Directory -Force electron | Out-Null
-            @'
-          const {app,BrowserWindow}=require('electron');
-          const path=require('path');
-          function createWindow(){const w=new BrowserWindow({width:1600,height:950,autoHideMenuBar:true,webPreferences:{nodeIntegration:false,contextIsolation:true}});w.loadFile(path.join(__dirname,'../dist/index.html'));}
-          app.whenReady().then(createWindow);
-          app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
-          '@ | Set-Content electron/main.cjs
-          }
-      - name: Build web app
-        run: npm run build
-      - name: Package Windows app
-        run: npx electron-builder --win --x64 --publish never
-      - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r HTNproX-iOS.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: windows-latest-build
-          name: HTNproX Windows
-          files: release/*.exe
+          name: HTNproX-iOS-IPA
+          path: HTNproX-iOS.ipa
