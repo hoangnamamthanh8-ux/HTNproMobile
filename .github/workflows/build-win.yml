@@ -17,15 +17,14 @@ jobs:
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
-          ls -la
       - name: Setup Capacitor & generate iOS project
         run: |
-          npm install @capacitor/core @capacitor/ios --legacy-peer-deps --no-audit --no-fund
-          npm install -D @capacitor/cli typescript --legacy-peer-deps --no-audit --no-fund
+          npm install @capacitor/core@7 @capacitor/ios@7 --legacy-peer-deps --no-audit --no-fund
+          npm install -D @capacitor/cli@7 typescript --legacy-peer-deps --no-audit --no-fund
           find . -path ./node_modules -prune -o -name "capacitor.config.ts" -print -delete
           printf '%s' '{"appId":"com.htnprox.mixer","appName":"HTNproX","webDir":"dist"}' > capacitor.config.json
-          cat capacitor.config.json
-          if [ ! -d ios ]; then npx cap add ios; fi
+          rm -rf ios
+          npx cap add ios
           npx cap sync ios
       - name: Build iOS App (No Codesign)
         run: |
