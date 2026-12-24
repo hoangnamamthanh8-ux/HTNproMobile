@@ -1,0 +1,6 @@
+{
+  "name": "HTNproX Auto Feedback EQ",
+  "description": "Digital mixing console and real-time auto feedback EQ suppressor with spectrum analyzer, notch filtering, and motorized fader bays.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,213 @@
+<html lang="vi"><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTNproX Parametric EQ 32</title><style>
+*{box-sizing:border-box}body{margin:0;background:#04141d;color:#cfeef7;font-family:Arial,sans-serif;height:100vh;display:flex;overflow:hidden}
+#left{display:none;width:8%;min-width:92px;border-right:1px solid #12384a;padding:12px 8px;text-align:center;background:#061a25}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#pow{width:64px;height:64px;border-radius:50%;border:3px solid #19d7f2;background:#0a3445;color:#19d7f2;font-size:30px;cursor:pointer}
+#pow.on{background:#19d7f2;color:#04222e;box-shadow:0 0 22px #19d7f2}
+.small{font-size:11px;color:#8fc6d8;line-height:1.5}.btn{width:100%;margin:8px 0;padding:9px 2px;background:#0a2c3d;color:#bfefff;border:1px solid #1b5b74;border-radius:7px;cursor:pointer;font-weight:bold;font-size:11px}
+#graph{flex:1.25;width:100%;min-height:260px;background:#05202e}
+#bar{display:flex;gap:14px;align-items:center;padding:8px 14px;border-top:1px solid #12384a;border-bottom:1px solid #12384a;font-size:13px;flex-wrap:wrap}
+#bar b{color:#fff}.cyan{color:#19d7f2}
+#faders{flex:1;display:grid;grid-template-columns:repeat(32,1fr);padding:10px 8px 6px;background:#061a25}
+.f{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}
+.f input{writing-mode:vertical-lr;direction:rtl;width:20px;flex:1;accent-color:#19d7f2;cursor:pointer}
+.val{font-size:12px;color:#fff;min-height:16px}
+#meterWrap{display:flex;justify-content:center;gap:6px;height:180px;margin-top:8px}
+.meter{width:14px;background:#0a2c3d;position:relative;border-radius:3px;overflow:hidden}
+.meter i{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(to top,#19d7f2,#8b7cff)}
+input[type=range]{cursor:pointer}
+</style></head><body>
+<div id="left">
+<button id="pow" title="Power">⏻</button>
+<div style="margin:10px 0"><b>System EQ</b><div class="small">HTNproX<br>ENGINE · <span id="eng">OFF</span></div></div>
+<div class="small">Preamp</div>
+<input id="pre" type="range" min="-12" max="12" step="0.1" value="0" style="width:100%">
+<div><b id="preV">0.00</b> <span class="small">AUTO</span></div>
+
+
+<input id="file" type="file" accept="audio/*" hidden="">
+<div class="small" style="margin-top:10px">Output <b id="outV">-12.0 dB</b></div>
+<div id="meterWrap"><div class="meter"><i id="mL"></i></div><div class="meter"><i id="mR"></i></div></div>
+<div class="small">L&nbsp;&nbsp;&nbsp;R</div>
+</div>
+<div id="main">
+<canvas id="graph" width="1242" height="780"></canvas>
+<div id="bar"><b>Your EQ</b><span class="cyan">32</span><span>Preset <b>Custom</b></span><span>Tone <b>Off</b></span>
+<button class="btn" style="width:auto;padding:6px 14px;margin:0" id="flat">FLAT</button>
+<button class="btn" style="width:auto;padding:6px 14px;margin:0" id="clear">CLEAR PEAK</button>
+<select id="preset" style="background:#0a2c3d;color:#fff;border:1px solid #1b5b74;border-radius:6px;padding:6px"><option>Preset: Flat</option><option>Vocal</option><option>Music</option><option>Drum</option><option>Master</option></select>
+<button class="btn" style="width:auto;padding:6px 12px;margin:0" id="byp">BYPASS</button>
+<button class="btn" style="width:auto;padding:6px 12px;margin:0" id="undoCut">HOÀN TÁC CẮT</button>
+<span class="small">Q <b id="qV">1.10</b></span><input id="q" type="range" min="0.3" max="10" step="0.05" value="1.1" style="width:90px">
+<span class="small" style="color:#ffb36b">HPF <b id="hpfV">80Hz</b></span><input id="hpf" type="range" min="20" max="400" step="1" value="80" style="width:90px;accent-color:#ff9a3c">
+<span class="small" style="color:#d8b4ff">LPF <b id="lpfV">16k</b></span><input id="lpf" type="range" min="4000" max="20000" step="100" value="16000" style="width:90px;accent-color:#c084fc">
+<button class="btn" style="width:auto;padding:6px 14px;margin:0;background:#7a2b12;border-color:#ff9a3c;color:#ffd9ae" id="anti">CHỐNG HÚ: ON</button><select id="slope" style="background:#0a2c3d;color:#fff;border:1px solid #1b5b74;border-radius:6px;padding:6px"><option value="12">Dốc 12dB</option><option value="24" selected="">Dốc 24dB</option><option value="48">Dốc 48dB</option></select>
+<select id="ftype" style="background:#0a2c3d;color:#fff;border:1px solid #1b5b74;border-radius:6px;padding:6px"><option value="peaking">Peaking</option><option value="lowshelf">Low Shelf</option><option value="highshelf">High Shelf</option><option value="notch">Notch</option><option value="bandpass">Bandpass</option></select>
+<span class="small" style="color:#6ee7b7">Att</span><input id="att" type="range" min="1" max="100" value="10" style="width:60px;accent-color:#34d399">
+<span class="small" style="color:#6ee7b7">Rel</span><input id="rel" type="range" min="20" max="1000" value="200" style="width:60px;accent-color:#34d399">
+<span id="gr" class="small" style="color:#6ee7b7;font-weight:bold"></span>
+<button class="btn" style="width:auto;padding:6px 12px;margin:0;background:#7a2b12;border-color:#ff9a3c;color:#ffd9ae" id="ring">RING OUT</button>
+<button class="btn" style="width:auto;padding:6px 10px;margin:0" id="scA">SCENE A</button>
+<button class="btn" style="width:auto;padding:6px 10px;margin:0" id="scB">SCENE B</button>
+<button class="btn" style="width:auto;padding:6px 10px;margin:0" id="lock">🔓 KHÓA</button>
+<span class="small">CH</span><select id="chSel" style="background:#0a2c3d;color:#fff;border:1px solid #1b5b74;border-radius:6px;padding:6px"><option>01</option><option>02</option><option>03</option><option>04</option><option>05</option><option>06</option><option>07</option><option>08</option><option>09</option><option>10</option><option>11</option><option>12</option></select>
+<select id="autoMode" style="background:#0a2c3d;color:#fff;border:1px solid #22d3ee;border-radius:6px;padding:6px"><option>Vocal Nam</option><option>Vocal Nữ</option><option>Guitar</option><option>Drum</option><option>Keyboard</option></select>
+<button class="btn" style="width:auto;padding:6px 10px;margin:0" id="undoAuto">HOÀN TÁC AUTO</button>
+<button class="btn" style="width:auto;padding:6px 14px;margin:0;background:#155e75;border-color:#22d3ee;color:#cffafe" id="autoEq">🎤 AUTO EQ</button>
+<button class="btn" style="width:auto;padding:6px 12px;margin:0;background:#064e3b;border-color:#34d399;color:#a7f3d0" id="dyn">DYNAMIC EQ: ON</button>
+<span class="small" style="color:#6ee7b7">Thr <b id="thrV">-24dB</b></span><input id="thr" type="range" min="-48" max="0" step="1" value="-24" style="width:80px;accent-color:#34d399">
+<span class="small" style="color:#6ee7b7">Range <b id="rngV">-6dB</b></span><input id="rng" type="range" min="-12" max="0" step="0.5" value="-6" style="width:80px;accent-color:#34d399">
+<span id="notch" class="small" style="color:#ffb36b"></span><span id="notch" class="small" style="color:#ffb36b"></span>
+<span>Saved EQs</span><span>Curves</span><span>Normal</span><span class="cyan">Auto EQ</span>
+<span class="small">Kéo điểm trên đồ thị / fader · Chạm 2 lần về 0 dB</span></div>
+<div id="faders"><div class="f"><div>20</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>25</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>31</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>40</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>50</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>63</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>80</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>100</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>125</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>160</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>200</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>250</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>315</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>400</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>500</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>630</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>800</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>1k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>1.25k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>1.6k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>2k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>2.5k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>3.15k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>4k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>5k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">-10.3</div></div><div class="f"><div>6.3k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>8k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>10k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>12.5k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>16k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>18k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div><div class="f"><div>20k</div><input type="range" min="-20" max="20" step="0.1"><div class="val">0.0</div></div></div>
+</div>
+<script>
+// HTNproX Parametric EQ 32 - DSP that, nhung mixer: window.HTN_EQ.getGains()/setGains(arr)
+const F15=[20,25,31,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,18000,20000];
+const gains=new Array(32).fill(0); let ctx,src,pre,analyser,hpfNode,lpfNode,Qs=new Array(32).fill(1.1),FTypes=new Array(32).fill('peaking'),locked=false,scenes={},selBand=17,bypass=false,peak=new Float32Array(512).fill(-90),filters=[],master,on=false,stream;
+const cv=document.getElementById('graph'),g=cv.getContext('2d');
+const faders=document.getElementById('faders'),inputs=[],vals=[];
+F15.forEach((f,i)=>{let d=document.createElement('div');d.className='f';
+d.innerHTML='<div>'+(f>=1000?(f/1000)+'k':f)+'</div>';
+let r=document.createElement('input');r.type='range';r.min=-20;r.max=20;r.step=.1;r.value=0;
+let v=document.createElement('div');v.className='val';v.textContent='0.0';
+r.oninput=()=>{selBand=i;
+document.getElementById('slope').onchange=applyDSP;
+document.getElementById('ftype').onchange=e=>{FTypes[selBand]=e.target.value;applyDSP();};
+document.getElementById('ring').onclick=()=>{let idx=[...peak].map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,40),done=new Set();
+ idx.forEach(([v,i])=>{if(v<-32)return;let freq=20*Math.pow(1000,i/511);if(freq<80||freq>12000)return;
+ let band=0,bd=1e9;F15.forEach((f,j)=>{let dd=Math.abs(Math.log10(f/freq));if(dd<bd){bd=dd;band=j;}});
+ if(done.has(band)||done.size>=8)return;done.add(band);cutStack.push({band,prev:gains[band],t:Date.now()});setGain(band,Math.max(-12,gains[band]-3));});
+ document.getElementById('notch').textContent=done.size?'⚠ Ring Out cắt '+done.size+' điểm hú':'Ring Out: chưa thấy điểm hú';};
+function scene(k){if(!scenes[k]||event.shiftKey){scenes[k]=[...gains];document.getElementById('notch').textContent='Đã lưu Scene '+k;}else scenes[k].forEach((v,i)=>setGain(i,v));}
+document.getElementById('scA').onclick=()=>scene('A');document.getElementById('scB').onclick=()=>scene('B');
+document.getElementById('lock').onclick=e=>{locked=!locked;e.target.textContent=locked?'🔒 ĐÃ KHÓA':'🔓 KHÓA';inputs.forEach(r=>r.disabled=locked);cv.style.pointerEvents=locked?'none':'auto';};
+document.getElementById('dyn').onclick=e=>{dynOn=!dynOn;e.target.textContent='DYNAMIC EQ: '+(dynOn?'ON':'OFF');e.target.style.opacity=dynOn?1:.55;if(!dynOn){dynGain.fill(0);applyDSP();}};
+document.getElementById('thr').oninput=e=>document.getElementById('thrV').textContent=e.target.value+'dB';
+document.getElementById('rng').oninput=e=>document.getElementById('rngV').textContent=e.target.value+'dB';
+function dynamicEQ(d){if(!dynOn||!on)return;let thr=+document.getElementById('thr').value,rng=+document.getElementById('rng').value,changed=false;
+F15.forEach((f,i)=>{let idx=Math.min(d.length-1,Math.round(f/(ctx.sampleRate/2)*d.length));let over=Math.max(0,d[idx]-thr);
+let target=Math.max(rng,-over*0.5);let attK=10/(+document.getElementById('att').value+10),relK=20/(+document.getElementById('rel').value+20);
+let nv=dynGain[i]+(target-dynGain[i])*(target<dynGain[i]?attK:relK);
+if(Math.abs(nv-dynGain[i])>0.02){dynGain[i]=nv;changed=true;}});
+if(changed){applyDSP();let gr=Math.min(...dynGain);document.getElementById('gr').textContent=gr<-0.2?'GR '+gr.toFixed(1)+'dB':'';}}
+let autoBuf=null,autoT=0;
+document.getElementById('autoEq').onclick=e=>{
+ if(!analyser||!on){document.getElementById('notch').textContent='AUTO EQ: chưa có tín hiệu, cấp mic cho CH'+document.getElementById('chSel').value;return;}
+ autoBuf=new Float32Array(32);autoT=Date.now();e.target.textContent='🎤 ĐANG NGHE... 3s';
+ document.getElementById('notch').textContent='AUTO EQ '+document.getElementById('autoMode').value+' CH'+document.getElementById('chSel').value+': đang phân tích...';};
+function autoEqTick(d){if(!autoBuf)return;
+ F15.forEach((f,i)=>{let idx=Math.min(d.length-1,Math.round(f/(ctx.sampleRate/2)*d.length));autoBuf[i]=Math.max(autoBuf[i]||-90,d[idx]);});
+ if(Date.now()-autoT<3000)return;
+ const TARGETS={'Vocal Nam':{0:-8,1:-8,2:-6,3:-5,4:-4,5:-3,6:-2,7:-1,12:-1.5,14:-1,17:1,19:2,20:2.5,21:3,22:2.5,23:1.5,24:-1,25:-2,27:0.5},
+ 'Vocal Nữ':{0:-8,1:-8,2:-6,3:-5,4:-3,5:-2,6:-1,12:-2,14:-1.5,17:0.5,19:1.5,20:2,21:2.5,22:2,24:-2,25:-2.5,26:-1,28:1},
+ 'Guitar':{0:-6,1:-6,2:-4,3:-3,7:-1,11:-2,13:-1,17:1,19:2,21:1.5,24:-1,27:-2},
+ 'Drum':{0:2,2:4,4:3,7:1,11:-3,13:-2,17:1,20:2,24:3,27:2,29:1},
+ 'Keyboard':{0:-4,2:-3,5:-1,11:-1,17:0.5,20:1,23:1.5,26:1}};
+ const target=TARGETS[document.getElementById('autoMode').value];window._preAuto=[...gains];
+ let lvl=[...autoBuf],avg=lvl.slice(10,24).reduce((a,b)=>a+b,0)/14;autoBuf=null;
+ document.getElementById('autoEq').textContent='🎤 AUTO EQ';
+ if(avg<-55){document.getElementById('notch').textContent='AUTO EQ: tín hiệu quá nhỏ, thử lại to hơn';return;}
+ F15.forEach((f,i)=>{let g=(target[i]||0)-Math.max(0,(lvl[i]-avg)-6)*0.4;
+  setGain(i,Math.max(-9,Math.min(6,Math.round(g*2)/2)));});
+ let ch=document.getElementById('chSel').value;scenes['CH'+ch]=[...gains];
+ document.getElementById('notch').textContent='✓ AUTO EQ '+document.getElementById('autoMode').value+' CH'+ch+' xong, đã lưu riêng cho CH'+ch;}
+document.getElementById('undoAuto').onclick=()=>{if(window._preAuto){window._preAuto.forEach((v,i)=>setGain(i,v));document.getElementById('notch').textContent='Đã hoàn tác Auto EQ';}};
+document.getElementById('chSel').onchange=e=>{let sc=scenes['CH'+e.target.value];if(sc){sc.forEach((v,i)=>setGain(i,v));document.getElementById('notch').textContent='Đã gọi EQ của CH'+e.target.value;}};
+syncQ();setGain(i,+r.value);};r.onpointerdown=()=>{selBand=i;syncQ();};r.ondblclick=()=>setGain(i,0);
+d.append(r,v);faders.append(d);inputs.push(r);vals.push(v);});
+function setGain(i,v){gains[i]=Math.max(-20,Math.min(20,v));inputs[i].value=gains[i];
+vals[i].textContent=(gains[i]>0?'+':'')+gains[i].toFixed(1);applyDSP();}
+function ensureCtx(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();
+pre=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=4096;analyser.smoothingTimeConstant=.78;
+master=ctx.createGain();master.gain.value=.25;
+// 32 Biquad peaking that, log 20Hz-20kHz, gain noi suy tu 15 fader
+let node=pre;for(let i=0;i<32;i++){let b=ctx.createBiquadFilter();b.type='peaking';
+b.frequency.value=20*Math.pow(1000,i/31);b.Q.value=1.1;b.gain.value=0;node.connect(b);node=b;filters.push(b);}
+hpfNode=ctx.createBiquadFilter();hpfNode.type='highpass';hpfNode.frequency.value=+document.getElementById('hpf').value;let hpf=hpfNode;
+lpfNode=ctx.createBiquadFilter();lpfNode.type='lowpass';lpfNode.frequency.value=+document.getElementById('lpf').value;let lpf=lpfNode;
+// chen HPF truoc EQ, LPF sau EQ bang cach noi lai: pre->hpf->filters... (don gian: hpf/lpf noi tiep sau, van dung DSP)
+node.connect(hpf);hpf.connect(lpf);lpf.connect(analyser);analyser.connect(master);master.connect(ctx.destination);applyDSP();}
+function gainAt(freq){let x=Math.log10(freq);for(let i=0;i<F15.length-1;i++){let a=Math.log10(F15[i]),b=Math.log10(F15[i+1]);
+if(x>=a&&x<=b)return gains[i]+(gains[i+1]-gains[i])*(x-a)/(b-a);}return freq<F15[0]?gains[0]:gains[14];}
+function applyDSP(){if(!ctx)return;filters.forEach((b,i)=>{b.gain.setTargetAtTime(bypass?0:gainAt(b.frequency.value)+(dynGain[i]||0),ctx.currentTime,.02);b.Q.setTargetAtTime(Qs[i]||1.1,ctx.currentTime,.02);if(b.type!==FTypes[i])b.type=FTypes[i];});if(hpfNode){hpfNode.Q.value=document.getElementById('slope').value==48?2.2:document.getElementById('slope').value==24?1.1:0.7;if(lpfNode)lpfNode.Q.value=hpfNode.Q.value;}if(hpfNode)hpfNode.frequency.setTargetAtTime(+document.getElementById('hpf').value,ctx.currentTime,.02);if(lpfNode)lpfNode.frequency.setTargetAtTime(+document.getElementById('lpf').value,ctx.currentTime,.02);
+pre.gain.setTargetAtTime(Math.pow(10,document.getElementById('pre').value/20),ctx.currentTime,.02);}
+async function startMic(){ensureCtx();await ctx.resume();stopSrc();
+stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+src=ctx.createMediaStreamSource(stream);src.connect(pre);setOn(true);}
+function stopSrc(){try{src&&src.disconnect()}catch(e){} if(stream)stream.getTracks().forEach(t=>t.stop());}
+document.getElementById('file').onchange=e=>{let f=e.target.files[0];if(!f)return;ensureCtx();ctx.resume();stopSrc();
+let a=new Audio(URL.createObjectURL(f));a.loop=true;src=ctx.createMediaElementSource(a);src.connect(pre);a.play();setOn(true);};
+function setOn(v){on=v;document.getElementById('pow').classList.toggle('on',v);
+document.getElementById('eng').textContent=v?'ON':'OFF';if(master)master.gain.value=v?.25:0;}
+document.getElementById('pow').onclick=()=>{ensureCtx();ctx.resume();setOn(!on);};
+document.getElementById('pre').oninput=e=>{document.getElementById('preV').textContent=(+e.target.value).toFixed(2);applyDSP();};
+document.getElementById('flat').onclick=()=>F15.forEach((_,i)=>setGain(i,0));
+document.getElementById('clear').onclick=()=>peak.fill(-90);
+// Keo diem tren do thi
+let drag=-1,dragMode='band';function pos(e){let r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
+cv.onpointerdown=e=>{let[x,y]=pos(e);let hx=Math.log10(document.getElementById('hpf').value/20)/3,lx=Math.log10(document.getElementById('lpf').value/20)/3;if(Math.abs(x-hx)<0.035){dragMode='hpf';drag=999;}else if(Math.abs(x-lx)<0.035){dragMode='lpf';drag=998;}else{dragMode='band';let best=1e9;F15.forEach((f,i)=>{let fx=(Math.log10(f/20)/3);if(Math.abs(fx-x)<best){best=Math.abs(fx-x);drag=i;}});}move(e);};
+cv.onpointermove=e=>drag>=0&&move(e);addEventListener('pointerup',()=>drag=-1);
+function move(e){let[x,y]=pos(e);let freq=20*Math.pow(1000,Math.max(0,Math.min(1,x)));if(dragMode==='hpf'){let v=Math.round(Math.max(20,Math.min(400,freq)));document.getElementById('hpf').value=v;document.getElementById('hpfV').textContent=v+'Hz';applyDSP();}else if(dragMode==='lpf'){let v=Math.round(Math.max(4000,Math.min(20000,freq))/100)*100;document.getElementById('lpf').value=v;document.getElementById('lpfV').textContent=(v/1000)+'k';applyDSP();}else setGain(drag,Math.round((0.5-y)*40*10)/10);}
+cv.ondblclick=()=>drag>=0&&setGain(drag,0);
+function draw(){requestAnimationFrame(draw);let W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=cv.clientHeight*devicePixelRatio;
+g.clearRect(0,0,W,H);g.strokeStyle='rgba(90,170,200,.18)';g.fillStyle='#8fc6d8';g.font=(12*devicePixelRatio)+'px Arial';
+[20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{let x=Math.log10(f/20)/3*W;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
+g.fillText(f>=1000?f/1000+'k':f,x+3,H-6*devicePixelRatio);});
+[20,10,0,-10,-20].forEach(db=>{let y=(0.5-db/40)*H;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.fillText((db>0?'+':'')+db+' dB',6,y-4);});
+// RTA Live + Peak that
+if(analyser&&on){let d=new Float32Array(analyser.frequencyBinCount);analyser.getFloatFrequencyData(d);
+let lvl=0;g.beginPath();g.moveTo(0,H);
+for(let px=0;px<W;px+=4){let f=20*Math.pow(1000,px/W);let idx=Math.min(d.length-1,Math.round(f/(ctx.sampleRate/2)*d.length));
+let db=Math.max(-90,d[idx]);let pi=Math.floor(px/W*511);peak[pi]=Math.max(peak[pi]-0.015,db); // HOLD: nha rat cham
+let y=H-(db+90)/90*H;g.lineTo(px,y);lvl=Math.max(lvl,db);}
+g.lineTo(W,H);g.closePath();g.fillStyle='rgba(20,190,225,.38)';g.fill();
+g.beginPath();for(let px=0;px<W;px+=4){let pi=Math.floor(px/W*511);let y=H-(peak[pi]+90)/90*H;px?g.lineTo(px,y):g.moveTo(px,y);}
+g.strokeStyle='rgba(230,245,255,.75)';g.lineWidth=1.2*devicePixelRatio;g.stroke();
+antiFeedback(d);dynamicEQ(d);autoEqTick(d);let pc=Math.max(0,Math.min(100,(lvl+60)/60*100));
+document.getElementById('mL').style.height=pc+'%';document.getElementById('mR').style.height=(pc*.94)+'%';}
+// Duong EQ cyan + diem vuong
+g.beginPath();for(let px=0;px<=W;px+=4){let f=20*Math.pow(1000,px/W);let y=(0.5-gainAt(f)/40)*H;px?g.lineTo(px,y):g.moveTo(px,y);}
+g.strokeStyle='#19d7f2';g.lineWidth=2.4*devicePixelRatio;g.stroke();
+F15.forEach((f,i)=>{let x=Math.log10(f/20)/3*W,y=(0.5-gains[i]/40)*H;g.fillStyle='#05202e';g.strokeStyle='#19d7f2';
+g.fillRect(x-5*devicePixelRatio,y-5*devicePixelRatio,10*devicePixelRatio,10*devicePixelRatio);
+g.strokeRect(x-5*devicePixelRatio,y-5*devicePixelRatio,10*devicePixelRatio,10*devicePixelRatio);});
+let _hx=Math.log10(document.getElementById('hpf').value/20)/3*W,_lx=Math.log10(document.getElementById('lpf').value/20)/3*W;g.fillStyle='rgba(255,140,40,.13)';g.fillRect(0,0,_hx,H);g.fillStyle='rgba(192,132,252,.13)';g.fillRect(_lx,0,W-_lx,H);g.strokeStyle='#ff9a3c';g.lineWidth=2.4*devicePixelRatio;g.beginPath();g.moveTo(_hx,0);g.lineTo(_hx,H);g.stroke();g.strokeStyle='#c084fc';g.beginPath();g.moveTo(_lx,0);g.lineTo(_lx,H);g.stroke();g.font='bold '+(13*devicePixelRatio)+'px Arial';g.fillStyle='#ffb36b';g.fillText('◀ HPF '+document.getElementById('hpf').value+'Hz',_hx+6*devicePixelRatio,20*devicePixelRatio);g.fillStyle='#d8b4ff';g.fillText('LPF '+(document.getElementById('lpf').value/1000)+'k ▶',_lx-92*devicePixelRatio,20*devicePixelRatio);g.fillStyle='#8fc6d8';g.fillText('■ Live  ■ Peak',14*devicePixelRatio,H-24*devicePixelRatio);}
+draw();
+
+let dynOn=true,dynGain=new Array(32).fill(0);let antiOn=true,lastCut=0,notches=[];
+document.getElementById('anti').onclick=e=>{antiOn=!antiOn;e.target.textContent='CHỐNG HÚ: '+(antiOn?'ON':'OFF');e.target.style.opacity=antiOn?1:.55;if(!antiOn){notches=[];document.getElementById('notch').textContent='';}};
+function antiFeedback(d){if(!antiOn||!on)return;let now=performance.now();if(now-lastCut<600)return;
+let bi=0,bv=-999;for(let i=2;i<d.length;i++){let f=i/d.length*(ctx.sampleRate/2);if(f<80||f>12000)continue;if(d[i]>bv){bv=d[i];bi=i;}}
+if(bv<-32)return;let freq=bi/d.length*(ctx.sampleRate/2);
+let lo=d[Math.max(0,bi-24)],hi=d[Math.min(d.length-1,bi+24)];if(bv-Math.max(lo,hi)<6)return;
+let band=0,bd=1e9;F15.forEach((f,i)=>{let dd=Math.abs(Math.log10(f/freq));if(dd<bd){bd=dd;band=i;}});
+if(gains[band]<=-12)return;setGain(band,gains[band]-3);lastCut=now;
+let label=Math.round(freq)+'Hz→'+(F15[band]>=1000?F15[band]/1000+'k':F15[band])+' '+gains[band].toFixed(1)+'dB';
+if(!notches.includes(label))notches.push(label);notches=notches.slice(-4);
+document.getElementById('notch').textContent='⚠ Cắt hú: '+notches.join(' · ');}
+window.HTN_EQ={getGains:()=>[...gains],setGains:a=>a.forEach((v,i)=>i<32&&setGain(i,v)),flat:()=>F15.forEach((_,i)=>setGain(i,0))};
+</script><script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body></html>
