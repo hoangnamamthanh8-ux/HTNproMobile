@@ -1,4 +1,4 @@
-name: Build iOS (Unsigned IPA)
+name: Build iOS Xcode (Unsigned IPA)
 
 on:
   push:
@@ -12,21 +12,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build iOS (No Codesign)
-        run: flutter build ios --release --no-codesign
+      # Lưu ý: Sửa lại tên .xcodeproj hoặc .xcworkspace và -scheme cho khớp với thư mục trong repo của bạn
+      - name: Build Archive
+        run: |
+          xcodebuild -project ios/HTNproMobile.xcodeproj \
+            -scheme HTNproMobile \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            BUILD_DIR=build
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -r build/Release-iphoneos/*.app Payload/
           zip -r HTNproX-iOS.ipa Payload
 
       - name: Upload IPA Artifact
