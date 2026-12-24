@@ -1,57 +1,50 @@
-name: Build iOS (Capacitor Unsigned IPA)
-
+name: build-ios
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  workflow_dispatch:
-
+permissions:
+  contents: write
 jobs:
   build-ios:
     runs-on: macos-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 22
-
+          node-version: 20
       - name: Install dependencies & build web
         run: |
-          npm install
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
-
       - name: Setup Capacitor & generate iOS project
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/ios
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "HTNproX" "com.htnpro.mobile" --web-dir=dist
+          npm install @capacitor/core @capacitor/ios --legacy-peer-deps --no-audit --no-fund
+          npm install -D @capacitor/cli --legacy-peer-deps --no-audit --no-fund
+          if [ ! -f capacitor.config.ts ] && [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.js ]; then
+            npx cap init HTNproX com.htnprox.mixer --web-dir=dist
           fi
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          fi
+          if [ ! -d ios ]; then npx cap add ios; fi
           npx cap sync ios
-
       - name: Build iOS App (No Codesign)
         run: |
-          xcodebuild -project ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
-
+          cd ios/App
+          if [ -f Podfile ]; then pod install; fi
+          if [ -d App.xcworkspace ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          fi
       - name: Package IPA
         run: |
+          APP=$(find ios/App/build -name "*.app" -type d | head -1)
+          echo "Found: $APP"
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r HTNproX-iOS.ipa Payload
-
-      - name: Upload IPA Artifact
-        uses: actions/upload-artifact@v4
+          cp -R "$APP" Payload/
+          zip -r HTNproX.ipa Payload
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: HTNproX-iOS-IPA
-          path: HTNproX-iOS.ipa
+          tag_name: ios-latest-build
+          name: HTNproX iOS
+          files: HTNproX.ipa
