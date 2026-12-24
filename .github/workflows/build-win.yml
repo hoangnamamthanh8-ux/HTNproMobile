@@ -1,4 +1,4 @@
-name: Build iOS Xcode (Unsigned IPA)
+name: Build iOS (Capacitor Unsigned IPA)
 
 on:
   push:
@@ -12,22 +12,42 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Lưu ý: Sửa lại tên .xcodeproj hoặc .xcworkspace và -scheme cho khớp với thư mục trong repo của bạn
-      - name: Build Archive
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies & build web
         run: |
-          xcodebuild -project ios/HTNproMobile.xcodeproj \
-            -scheme HTNproMobile \
+          npm install
+          npm run build
+
+      - name: Setup Capacitor & generate iOS project
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "HTNproX" "com.htnpro.mobile" --web-dir=dist
+          fi
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Build iOS App (No Codesign)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
             -configuration Release \
             -sdk iphoneos \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            BUILD_DIR=build
+            CODE_SIGN_IDENTITY=""
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -r build/Release-iphoneos/*.app Payload/
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
           zip -r HTNproX-iOS.ipa Payload
 
       - name: Upload IPA Artifact
