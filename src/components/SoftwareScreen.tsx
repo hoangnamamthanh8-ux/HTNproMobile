@@ -1,116 +1,86 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Phone, X } from 'lucide-react';
-import {
-  ChannelStrip,
-  DetectorConfig,
-  DynamicBand,
-  EffectPlugin,
-  FeedbackLogEntry,
-  NotchFilter,
-  SoftwareTab,
-} from '../types/console';
-import { formatFreq } from '../data/presets';
 import { SetupLinkPanel } from './SetupLinkPanel';
-import { RecallSafeState, SyncClientInfo, SyncLogEntry, SyncSettings } from '../utils/syncClient';
-
-interface HtnproXApi {
-  selectChannel: (ch: number) => number;
-  getSelectedChannel: () => number;
-  getRingingChannel: () => number | null;
-  version?: string;
-}
 
 declare global {
-  interface Window {
-    HTNproX?: HtnproXApi;
-  }
+  interface Window { HTNproX?: any; }
 }
 
-type ExactIframeKey =
-  | 'eq'
-  | 'dynamics'
-  | 'effects'
-  | 'eq32'
-  | 'matrix'
-  | 'setup'
-  | 'driverack';
-
-const EXACT_MODULES: Record<ExactIframeKey, { src: string; title: string }> = {
-  eq: {
-    src: '/modules/auto-feedback-eq.html',
-    title: 'HTNproX Auto Feedback EQ',
-  },
-  dynamics: {
-    src: '/modules/dynamics-pro.html',
-    title: 'HTNproX COM · GATE · LIMITER PRO',
-  },
-  effects: {
-    src: '/modules/reverb-fx.html',
-    title: 'HTNproX REVERB FX1 / FX2',
-  },
-  eq32: {
-    src: '/modules/parametric-eq32.html',
-    title: 'HTNproX Parametric EQ 32',
-  },
-  matrix: {
-    src: '/modules/matrix-routing.html',
-    title: 'HTNproX Mixer, Matrix Send & Sơ đồ liên kết',
-  },
-  setup: {
-    src: '/modules/setup-v3.html',
-    title: 'HTNproX v3.0 — Kết nối · Drive Rack · Studio Pro · OSC',
-  },
-  driverack: {
-    src: '/modules/driverack-dsp.html',
-    title: 'HTNproX Chia Way DSP',
-  },
+const EXACT_MODULES: Record<string, { src: string; title: string }> = {
+  eq: { src: '/modules/auto-feedback-eq.html', title: 'HTNproX Auto Feedback EQ' },
+  dynamics: { src: '/modules/dynamics-pro.html', title: 'HTNproX Dynamics' },
+  effects: { src: '/modules/reverb-fx.html', title: 'HTNproX Effects' },
+  eq32: { src: '/modules/parametric-eq32.html', title: 'HTNproX EQ32' },
+  matrix: { src: '/modules/matrix-routing.html', title: 'HTNproX Matrix' },
+  setup: { src: '/modules/setup-v3.html', title: 'HTNproX Setup' },
+  driverack: { src: '/modules/driverack-dsp.html', title: 'HTNproX Drive Rack' },
 };
 
-interface SoftwareScreenProps {
-  activeTab: SoftwareTab;
-  onChangeTab: (tab: SoftwareTab) => void;
-  notches: NotchFilter[];
-  selectedNotchId: number;
-  onSelectNotch: (id: number) => void;
-  onUpdateNotch: (id: number, patch: Partial<NotchFilter>) => void;
-  onSpotAdd: (freq: number) => void;
-  onClearNotches: () => void;
-  onLockAll: () => void;
-  onAutoTune: () => void;
-  onLearnFeedback: () => void;
-  onRunDetection: () => void;
-  onHoldSuppressChange: (holding: boolean) => void;
-  onEndSession: () => void;
-  onResetAll: () => void;
-  onFlattenAll: () => void;
-  config: DetectorConfig;
-  onUpdateConfig: (patch: Partial<DetectorConfig>) => void;
-  dynamicBands: DynamicBand[];
-  onUpdateDynamicBand: (id: number, patch: Partial<DynamicBand>) => void;
-  logs: FeedbackLogEntry[];
-  channels: ChannelStrip[];
-  allChannels: ChannelStrip[];
-  onToggleChannelMute: (channelNumber: number) => void;
-  onToggleRouting: (channelId: string, busIdx: number) => void;
-  isHunting: boolean;
-  isHoldingSuppress: boolean;
-  isLearning: boolean;
-  masterEnergy: number;
-  audioMode: 'off' | 'mic';
-  onToggleMic: () => void;
-  onExportPreset: () => void;
-  onImportPreset: (jsonText: string) => void;
-  plugins: EffectPlugin[];
-  onAddPlugin: (plugin: EffectPlugin) => void;
-  onUpdatePlugin: (id: string, patch: Partial<EffectPlugin>) => void;
-  onUpdatePluginParam: (pluginId: string, paramKey: string, value: number) => void;
-  onRemovePlugin: (id: string) => void;
-  onMovePlugin: (id: string, direction: -1 | 1) => void;
-  onNotify: (msg: string) => void;
-  selectedCh?: number;
-  onChangeSelectedCh?: (ch: number) => void;
-  eq12Gains?: number[];
-  onChangeEq12Band?: (ch: number, bandIdx: number, gain: number) => void;
-  onSetEq12All?: (ch: number, gains: number[]) => void;
-  onSyncEq12FromEq32?: (freq: number, gain: number) => void;
-  faderPanel?: React.ReactNode;
+export function SoftwareScreen(props: any) {
+  const { activeTab, selectedCh, onChangeSelectedCh, faderPanel, setupLink } = props;
+  const [setupSubTab, setSetupSubTab] = useState<'link' | 'v3'>('link');
+  const eqIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const isFaderTab = activeTab === 'FADER';
+  const activeIframeKey =
+    activeTab === 'AUTO NOTCH / EQ' ? 'eq'
+    : activeTab === 'DYNAMIC SUPPRESSOR' ? 'dynamics'
+    : activeTab === 'EFFECTS RACK' ? 'effects'
+    : activeTab === 'PARAMETRIC EQ' ? 'eq32'
+    : activeTab === 'MATRIX ROUTING' ? 'matrix'
+    : activeTab === 'SETUP' ? 'setup'
+    : activeTab === 'DRIVE RACK' ? 'driverack'
+    : null;
+  const [mounted, setMounted] = useState<Record<string, boolean>>({ eq: true });
+  useEffect(() => {
+    if (activeIframeKey) setMounted((p) => (p[activeIframeKey] ? p : { ...p, [activeIframeKey]: true }));
+  }, [activeIframeKey]);
+  useEffect(() => {
+    const getApi = () => {
+      try { return (eqIframeRef.current?.contentWindow as any)?.HTNproX; } catch { return undefined; }
+    };
+    window.HTNproX = {
+      selectChannel: (ch: number) => {
+        const c = Math.max(1, Math.min(12, Math.round(ch)));
+        const api = getApi();
+        if (api?.selectChannel) return api.selectChannel(c);
+        return c;
+      },
+      getSelectedChannel: () => getApi()?.getSelectedChannel?.() ?? (selectedCh ?? 1),
+      getRingingChannel: () => getApi()?.getRingingChannel?.() ?? null,
+      version: 'pro-5pack',
+    };
+  }, [selectedCh]);
+  useEffect(() => {
+    if (typeof selectedCh !== 'number') return;
+    const c = Math.max(1, Math.min(12, Math.round(selectedCh)));
+    try {
+      const api = (eqIframeRef.current?.contentWindow as any)?.HTNproX;
+      if (api?.getSelectedChannel && api.getSelectedChannel() !== c) api.selectChannel(c);
+    } catch {}
+  }, [selectedCh]);
+  const attachEqListeners = () => {
+    const win = eqIframeRef.current?.contentWindow as Window | null;
+    if (!win) return;
+    try {
+      const doc = win.document;
+      if (!doc.getElementById('htn-mobile-fix')) {
+        const st = doc.createElement('style');
+        st.id = 'htn-mobile-fix';
+        st.textContent = 'html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important}body *{flex-shrink:0!important}';
+        doc.head.appendChild(st);
+      }
+    } catch {}
+    const handleChannel = (ev: Event) => {
+      const detail = (ev as CustomEvent<any>).detail;
+      if (!detail) return;
+      if (typeof detail.selected === 'number' && detail.selected >= 1 && detail.selected <= 12 && detail.selected !== selectedCh && onChangeSelectedCh) {
+        onChangeSelectedCh(detail.selected);
+      }
+      window.dispatchEvent(new CustomEvent('htnprox:channel', { detail }));
+    };
+    win.removeEventListener('htnprox:channel', handleChannel);
+    win.addEventListener('htnprox:channel', handleChannel);
+  };
+  return (
+    <div className="screen-frame relative rounded-md overflow-hidden border border-[#2d404f]/60 flex flex-col w-full h-full min-h-0 text-slate-100">
+      {activeTab === 'SETUP' && setupLink && (
+        <div className="shrink-0 flex items-center gap-1.5 px-2 py-1
